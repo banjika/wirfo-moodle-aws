@@ -95,6 +95,10 @@ resource "aws_instance" "moodle" {
       # ignore_changes, every plan shows a diff when Canonical releases a new image (weekly).
       # Phase 1 accepts the lag; unattended-upgrades patches the running kernel.
       # AMI refresh is manual: remove ignore_changes, plan, apply, restore.
+      # The boot script runs only on first boot. A change to it, or to a value passed
+      # into it, must not replace the live server. To rebuild on purpose, use
+      # terraform apply -replace=module.compute.aws_instance.moodle
+      user_data,
     ]
   }
 }
