@@ -13,11 +13,11 @@ resource "aws_iam_role" "deploy" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          }
-          StringLike = {
-            # StringLike (not StringEquals) because sub ends with :* wildcard.
-            # Phase 1 simplification per design.md §5 note 1 - Phase 2 tightens to specific refs.
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:*"
+            # Only pull request plans and jobs in the "production" environment.
+            "token.actions.githubusercontent.com:sub" = [
+              "repo:${var.github_repo}:pull_request",
+              "repo:${var.github_repo}:environment:production",
+            ]
           }
         }
       }
