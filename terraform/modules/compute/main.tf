@@ -49,6 +49,7 @@ resource "aws_instance" "moodle" {
     cache_secret_id    = var.cache_secret_id
     admin_secret_arn   = var.admin_secret_arn
     efs_id             = var.efs_id
+    environment        = var.environment
   })
 
   user_data_replace_on_change = true

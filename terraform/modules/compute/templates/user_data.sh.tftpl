@@ -300,6 +300,14 @@ mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
 cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWEOF'
 {
   "agent": { "run_as_user": "root" },
+  "metrics": {
+    "namespace": "Moodle/${environment}",
+    "aggregation_dimensions": [["path"]],
+    "metrics_collected": {
+      "disk": { "measurement": ["used_percent"], "resources": ["/"] },
+      "mem": { "measurement": ["mem_used_percent"] }
+    }
+  },
   "logs": {
     "logs_collected": {
       "files": {
