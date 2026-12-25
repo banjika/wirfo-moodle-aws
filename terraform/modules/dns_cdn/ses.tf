@@ -39,10 +39,10 @@ resource "aws_route53_record" "ses_dkim" {
 # ---------------------------------------------------------------------
 # SPF TXT record on apex
 # ---------------------------------------------------------------------
-# Tells receiving mail servers that Amazon SES servers are
-# authorised to send mail for wirfoncloud.com. -all means "reject
-# everything else." Strict policy because we have only one
-# legitimate sender (SES).
+# Lists the services allowed to send mail for wirfoncloud.com
+# (MailerLite, Google, Zoho and Amazon SES). The MailerLite domain
+# verification is a separate value in the same record set.
+# Do not join the two strings: that makes the SPF record invalid.
 # ---------------------------------------------------------------------
 
 resource "aws_route53_record" "spf" {
@@ -50,7 +50,10 @@ resource "aws_route53_record" "spf" {
   name    = "wirfoncloud.com"
   type    = "TXT"
   ttl     = 600
-  records = ["v=spf1 include:_spf.google.com include:zohomail.com include:amazonses.com ~all"]
+  records = [
+    "v=spf1 include:_spf.mlsend.com include:spf.mlsend.com include:_spf.google.com include:zoho.com include:amazonses.com ~all",
+    "mailerlite-domain-verification=0e81fc8d0a2257182af1b6a6ca385179bd2916e4",
+  ]
 }
 
 # ---------------------------------------------------------------------

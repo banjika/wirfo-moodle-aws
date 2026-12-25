@@ -1,0 +1,3 @@
+# Keep Linux line endings on every computer. CRLF in the boot script made Terraform
+# plan to replace the server.
+* text=auto eol=lf
