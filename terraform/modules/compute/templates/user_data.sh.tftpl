@@ -84,12 +84,19 @@ CACHE_TOKEN=$(aws secretsmanager get-secret-value \
   --output text)
 
 # ---------------------------------------------------------------------------
-# Step 6 — Download Moodle 4.3 LTS
+# Step 6 — Download Moodle 4.5 LTS and the certificate plugin
 # ---------------------------------------------------------------------------
 cd /var/www
-wget -q https://download.moodle.org/download.php/direct/stable403/moodle-latest-403.tgz
-tar -xzf moodle-latest-403.tgz
-rm moodle-latest-403.tgz
+wget -q https://download.moodle.org/download.php/direct/stable405/moodle-latest-405.tgz
+tar -xzf moodle-latest-405.tgz
+rm moodle-latest-405.tgz
+
+# mod_customcert 4.4.19 (course certificates), pinned to one commit.
+CUSTOMCERT_REF=ac258dfe4f0f11b65f126dff7229a5ecea2b38e3
+wget -qO /tmp/customcert.tgz "https://github.com/mdjnelson/moodle-mod_customcert/archive/$CUSTOMCERT_REF.tar.gz"
+mkdir -p /var/www/moodle/mod/customcert
+tar -xzf /tmp/customcert.tgz --strip-components=1 -C /var/www/moodle/mod/customcert
+rm /tmp/customcert.tgz
 chown -R www-data:www-data /var/www/moodle
 
 # ---------------------------------------------------------------------------
@@ -194,7 +201,7 @@ global \$CFG;
 \$CFG->session_redis_host    = '${cache_endpoint}';
 \$CFG->session_redis_port    = ${cache_port};
 \$CFG->session_redis_auth    = '$CACHE_TOKEN';
-\$CFG->session_redis_encrypt = true;
+\$CFG->session_redis_encrypt = ['verify_peer' => true, 'verify_peer_name' => true];
 
 require_once(__DIR__ . '/lib/setup.php');
 PHPCONFIG
@@ -204,7 +211,7 @@ PHPCONFIG
 
   # Run upgrade.php to handle any version drift between codebase and DB schema.
   # --non-interactive accepts all upgrade prompts; safe because the codebase
-  # version is pinned by Step 6 (Moodle 4.3 LTS).
+  # version is pinned by Step 6 (Moodle 4.5 LTS).
   runuser -u www-data -- /usr/bin/php /var/www/moodle/admin/cli/upgrade.php --non-interactive
 
 else
@@ -229,8 +236,10 @@ else
     --adminemail="${moodle_admin_email}"
 
   # Append CloudFront-aware and Valkey settings to install.php's config.php.
+  # Moodle ignores settings below require_once, so move that line to the end.
   # <<'PHPEOF' (quoted) prevents bash from expanding $CFG as a shell variable.
   # Terraform still expands $${cache_endpoint} etc. before bash ever sees this.
+  sed -i '/lib\/setup\.php/d' /var/www/moodle/config.php
   cat >> /var/www/moodle/config.php <<'PHPEOF'
 
 // CloudFront / TLS-upstream settings
@@ -242,7 +251,9 @@ $CFG->session_handler_class = '\core\session\redis';
 $CFG->session_redis_host = '${cache_endpoint}';
 $CFG->session_redis_port = ${cache_port};
 $CFG->session_redis_auth = '__CACHE_TOKEN__';
-$CFG->session_redis_encrypt = true;
+$CFG->session_redis_encrypt = ['verify_peer' => true, 'verify_peer_name' => true];
+
+require_once(__DIR__ . '/lib/setup.php');
 PHPEOF
   sed -i "s|__CACHE_TOKEN__|$CACHE_TOKEN|" /var/www/moodle/config.php
 
