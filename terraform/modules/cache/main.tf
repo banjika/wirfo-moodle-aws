@@ -1,9 +1,16 @@
-resource "random_password" "valkey_auth" {
-  length  = 64
-  special = true
-  # Valkey AUTH token allowed special characters per AWS docs.
-  # Excludes @, /, \, ", :, ' (would break Moodle's connection string parsing).
-  override_special = "!&#$^<>-"
+# The AUTH token lives in Secrets Manager, so it can be rotated by hand. The secret
+# must exist before the first apply of a new environment (16 to 128 characters).
+data "aws_secretsmanager_secret_version" "cache_auth" {
+  secret_id = "moodle/cache/auth"
+}
+
+# Drop the old generated token from state without destroying anything.
+removed {
+  from = random_password.valkey_auth
+
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "aws_elasticache_subnet_group" "cache" {
@@ -76,7 +83,7 @@ resource "aws_elasticache_replication_group" "cache" {
   transit_encryption_mode = "required"
   # Reject non-TLS connections. Stricter than default "preferred" (which accepts plaintext during transition).
 
-  auth_token = random_password.valkey_auth.result
+  auth_token = data.aws_secretsmanager_secret_version.cache_auth.secret_string
   # AUTH token requires transit_encryption_enabled = true (AWS enforces). Defence in depth: TLS + auth.
   auth_token_update_strategy = "ROTATE"
   # When auth token changes (manual rotation Phase 1), ROTATE allows the cluster to accept both old and new
@@ -104,6 +111,9 @@ resource "aws_elasticache_replication_group" "cache" {
     ignore_changes = [
       num_cache_clusters,
       # Computed value AWS may adjust; ignore to prevent plan churn.
+      auth_token,
+      auth_token_update_strategy,
+      # The token is rotated with the AWS CLI. Terraform sets it only at creation.
     ]
   }
 }

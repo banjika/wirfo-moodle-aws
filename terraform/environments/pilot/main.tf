@@ -96,11 +96,10 @@ module "compute" {
   db_port     = module.data.db_port
 
   # From module.cache
-  cache_endpoint   = module.cache.cache_endpoint
-  cache_port       = module.cache.cache_port
-  cache_auth_token = module.cache.cache_auth_token
-  # First consumer of cache_auth_token (created in T-015).
-  # Sensitive value flows through to user-data via templatefile.
+  cache_endpoint  = module.cache.cache_endpoint
+  cache_port      = module.cache.cache_port
+  cache_secret_id = module.cache.cache_secret_id
+  # The boot script reads the token from this secret; it is not passed in user_data.
 
   # From module.storage
   efs_id = module.storage.efs_id
