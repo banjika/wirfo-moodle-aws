@@ -127,10 +127,9 @@ variable "cache_port" {
   description = "ElastiCache Valkey port. Typically 6379."
 }
 
-variable "cache_auth_token" {
+variable "cache_secret_id" {
   type        = string
-  sensitive   = true
-  description = "Valkey AUTH token for TLS-authenticated connections. Spec gap fix: design.md §2.3 lists cache_endpoint and cache_port but not cache_auth_token. Moodle requires it to populate session_redis_auth in config.php. Wired from module.cache.cache_auth_token in T-019."
+  description = "Secrets Manager secret holding the Valkey AUTH token. Read at boot, so the token is not stored in user_data."
 }
 
 # --------------------------------------------------------------------------

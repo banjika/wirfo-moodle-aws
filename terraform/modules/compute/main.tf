@@ -46,7 +46,7 @@ resource "aws_instance" "moodle" {
     db_secret_arn      = var.db_secret_arn
     cache_endpoint     = var.cache_endpoint
     cache_port         = var.cache_port
-    cache_auth_token   = var.cache_auth_token
+    cache_secret_id    = var.cache_secret_id
     admin_secret_arn   = var.admin_secret_arn
     efs_id             = var.efs_id
   })

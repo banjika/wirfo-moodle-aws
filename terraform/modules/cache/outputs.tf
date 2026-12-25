@@ -13,8 +13,7 @@ output "cache_cluster_id" {
   value       = aws_elasticache_replication_group.cache.id
 }
 
-output "cache_auth_token" {
-  description = "Valkey AUTH token. Sensitive - read by user-data at boot to populate Moodle's session/cache config. Not stored in Secrets Manager in Phase 1 (simplification); Phase 2 may migrate to Secrets Manager for consistency with the DB credentials."
-  value       = random_password.valkey_auth.result
-  sensitive   = true
+output "cache_secret_id" {
+  description = "Name of the Secrets Manager secret that holds the Valkey AUTH token. The boot script reads it."
+  value       = "moodle/cache/auth"
 }
