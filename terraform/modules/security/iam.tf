@@ -129,6 +129,41 @@ resource "aws_iam_role_policy" "moodle_ec2_efs_client" {
   })
 }
 
+# Lets certbot prove ownership of the site's domain through DNS. The server may
+# only write the TXT record _acme-challenge.<domain>, nothing else in the zone.
+data "aws_route53_zone" "main" {
+  name         = "wirfoncloud.com."
+  private_zone = false
+}
+
+#tfsec:ignore:aws-iam-no-policy-wildcards ListHostedZones and GetChange do not support narrower resources; record changes are limited by zone ARN and conditions.
+resource "aws_iam_role_policy" "moodle_ec2_certbot_dns" {
+  name = "certbot-dns-challenge"
+  role = aws_iam_role.moodle_ec2.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["route53:ListHostedZones", "route53:GetChange"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "route53:ChangeResourceRecordSets"
+        Resource = data.aws_route53_zone.main.arn
+        Condition = {
+          "ForAllValues:StringEquals" = {
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = ["_acme-challenge.${var.domain_name}"]
+            "route53:ChangeResourceRecordSetsRecordTypes"           = ["TXT"]
+          }
+        }
+      }
+    ]
+  })
+}
+
 resource "aws_iam_instance_profile" "moodle_ec2" {
   name = aws_iam_role.moodle_ec2.name
   role = aws_iam_role.moodle_ec2.name

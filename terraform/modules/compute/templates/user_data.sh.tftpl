@@ -30,7 +30,9 @@ apt-get install -y \
   jq \
   git \
   binutils \
-  rpm2cpio 
+  rpm2cpio \
+  certbot \
+  python3-certbot-dns-route53
 
 curl -fsSL "https://s3.eu-west-1.amazonaws.com/amazoncloudwatch-agent-eu-west-1/ubuntu/arm64/latest/amazon-cloudwatch-agent.deb" -o /tmp/amazon-cloudwatch-agent.deb
 dpkg -i /tmp/amazon-cloudwatch-agent.deb
@@ -127,6 +129,42 @@ a2dissite 000-default.conf
 a2ensite moodle.conf
 a2enmod rewrite headers
 systemctl restart apache2
+
+# ---------------------------------------------------------------------------
+# Step 7b - HTTPS certificate for the CloudFront-to-server connection.
+# Ownership is proved with a DNS record, so this works before the domain
+# points at this server. certbot renews it and reloads Apache by itself.
+# ---------------------------------------------------------------------------
+if certbot certonly --dns-route53 -d ${domain_name} \
+    --non-interactive --agree-tos --register-unsafely-without-email \
+    --deploy-hook "systemctl reload apache2"; then
+  cat > /etc/apache2/sites-available/moodle-ssl.conf <<'SSLCONF'
+<VirtualHost *:443>
+    ServerName ${domain_name}
+    UseCanonicalName On
+    DocumentRoot /var/www/moodle
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/${domain_name}/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/${domain_name}/privkey.pem
+
+    <Directory /var/www/moodle>
+        Options FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog /var/log/apache2/moodle-error.log
+    CustomLog /var/log/apache2/moodle-access.log combined
+</VirtualHost>
+SSLCONF
+  a2enmod ssl
+  a2ensite moodle-ssl
+  systemctl restart apache2
+else
+  # Carry on installing Moodle; the site needs this certificate before it is reachable.
+  echo "user-data: certificate request failed, HTTPS is NOT configured"
+fi
 
 # ---------------------------------------------------------------------------
 # Step 8 - Install or upgrade Moodle (rebuild-safe; T-029.5)
