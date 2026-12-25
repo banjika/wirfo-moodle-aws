@@ -31,10 +31,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check for Terraform changes
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: changes
         with:
           filters: |
@@ -71,7 +71,7 @@ jobs:
 
       - name: Setup Terraform
         if: steps.changes.outputs.terraform == 'true'
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
           # false = raw stdout/stderr; required to capture plan output cleanly
@@ -79,7 +79,7 @@ jobs:
 
       - name: Setup tflint
         if: steps.changes.outputs.terraform == 'true'
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@v6
         with:
           tflint_version: v${{ env.TFLINT_VERSION }}
 
@@ -94,7 +94,7 @@ jobs:
 
       - name: Setup Python
         if: steps.changes.outputs.terraform == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -104,7 +104,7 @@ jobs:
 
       - name: Configure AWS credentials via OIDC
         if: steps.changes.outputs.terraform == 'true'
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -183,7 +183,7 @@ jobs:
 
       - name: Post plan to PR
         if: steps.changes.outputs.terraform == 'true'
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: terraform-plan
           message: |

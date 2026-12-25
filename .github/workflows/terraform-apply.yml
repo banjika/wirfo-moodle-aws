@@ -41,7 +41,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Fail fast before expensive tool downloads if required vars are absent.
       # Set these under: Settings → Secrets and variables → Actions → Variables
@@ -60,14 +60,14 @@ jobs:
           fi
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: ${{ env.TF_VERSION }}
           # false = raw stdout/stderr; required to capture plan output cleanly
           terraform_wrapper: false
 
       - name: Setup tflint
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@v6
         with:
           tflint_version: v${{ env.TFLINT_VERSION }}
 
@@ -80,7 +80,7 @@ jobs:
           sudo mv /tmp/tfsec /usr/local/bin/tfsec
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -88,7 +88,7 @@ jobs:
         run: pip install checkov==${{ env.CHECKOV_VERSION }}
 
       - name: Configure AWS credentials via OIDC
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
