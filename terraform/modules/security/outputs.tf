@@ -3,6 +3,11 @@ output "web_sg_id" {
   value       = aws_security_group.web.id
 }
 
+output "web_https_sg_id" {
+  description = "ID of the security group that admits HTTPS from CloudFront."
+  value       = aws_security_group.web_https.id
+}
+
 output "db_sg_id" {
   description = "ID of the database-tier security group (RDS)."
   value       = aws_security_group.db.id

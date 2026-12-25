@@ -83,6 +83,38 @@ resource "aws_security_group" "efs" {
   }
 }
 
+# A second group for HTTPS from CloudFront. The CloudFront prefix list counts as
+# about 55 rules, so it cannot appear twice in web_sg (limit 60 per group).
+resource "aws_security_group" "web_https" {
+  name        = "${var.project_name}-${var.environment}-web-https-sg"
+  description = "EC2 web tier - HTTPS ingress from CloudFront only"
+  vpc_id      = var.vpc_id
+
+  egress = []
+
+  lifecycle {
+    create_before_destroy = true
+    ignore_changes        = [egress]
+  }
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-web-https-sg"
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "web_tls_from_cloudfront" {
+  security_group_id = aws_security_group.web_https.id
+  description       = "HTTPS from CloudFront origin-facing prefix list"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront_origin.id
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-web-ingress-443-cloudfront"
+  }
+}
+
 # --------------------------------------------------------------------------
 # Ingress rules (5 total)
 # --------------------------------------------------------------------------

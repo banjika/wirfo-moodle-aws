@@ -69,6 +69,11 @@ variable "web_sg_id" {
   }
 }
 
+variable "web_https_sg_id" {
+  type        = string
+  description = "Security group ID that admits HTTPS from CloudFront. Created in modules/security."
+}
+
 variable "ec2_instance_profile_name" {
   type        = string
   description = "IAM instance profile name for the EC2 instance. Grants SSM, CloudWatch Agent, Secrets Manager, and SES permissions. Created in modules/security (T-012)."

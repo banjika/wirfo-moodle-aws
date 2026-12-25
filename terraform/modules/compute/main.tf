@@ -30,7 +30,7 @@ resource "aws_instance" "moodle" {
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = var.instance_type
   subnet_id                   = var.public_subnet_id
-  vpc_security_group_ids      = [var.web_sg_id]
+  vpc_security_group_ids      = [var.web_sg_id, var.web_https_sg_id]
   iam_instance_profile        = var.ec2_instance_profile_name
   associate_public_ip_address = true
   # Required: EC2 is in a public subnet (CLAUDE.md hard rule #1 - no NAT).
