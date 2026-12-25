@@ -149,7 +149,9 @@ resource "aws_cloudfront_distribution" "moodle" {
     cached_methods         = ["GET", "HEAD"]
     compress               = true
 
-    cache_policy_id          = aws_cloudfront_cache_policy.static_with_query.id
+    # Course files need a login, so the edge must not keep copies.
+    # AWS-managed Managed-CachingDisabled.
+    cache_policy_id          = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
     origin_request_policy_id = "216adef6-5c7f-47e4-b989-5492eafa07d3"
   }
 

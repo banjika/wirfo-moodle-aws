@@ -95,6 +95,28 @@ resource "aws_cloudwatch_metric_alarm" "ec2_disk_high" {
   ok_actions    = local.ok_actions
 }
 
+# Memory > 85% for 15 minutes - CW Agent metric, published per InstanceId.
+# Missing data shows as "Insufficient data", so a silent agent is visible.
+resource "aws_cloudwatch_metric_alarm" "ec2_memory_high" {
+  alarm_name          = "${var.project_name}-${var.environment}-ec2-memory-high"
+  alarm_description   = "Server memory use above 85% for 15 minutes."
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 3
+  metric_name         = "mem_used_percent"
+  namespace           = "Moodle/${var.environment}"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 85
+  treat_missing_data  = "missing"
+
+  dimensions = {
+    InstanceId = var.instance_id
+  }
+
+  alarm_actions = local.alarm_actions
+  ok_actions    = local.ok_actions
+}
+
 # 5: RDS connections > 80% of max.
 # db.t4g.small (2 GB RAM): max_connections ≈ floor(2147483648 / 9531392) = 225.
 # 80% of 225 ≈ 180; using 170 as a conservative threshold.

@@ -302,7 +302,8 @@ cat > /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json <<'CWEOF
   "agent": { "run_as_user": "root" },
   "metrics": {
     "namespace": "Moodle/${environment}",
-    "aggregation_dimensions": [["path"]],
+    "append_dimensions": { "InstanceId": "$${aws:InstanceId}" },
+    "aggregation_dimensions": [["path"], ["InstanceId"]],
     "metrics_collected": {
       "disk": { "measurement": ["used_percent"], "resources": ["/"] },
       "mem": { "measurement": ["mem_used_percent"] }
