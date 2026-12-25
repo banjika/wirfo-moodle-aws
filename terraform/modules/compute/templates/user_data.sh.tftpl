@@ -1,6 +1,10 @@
 #!/bin/bash
+# Only root may read the boot log.
+install -m 600 /dev/null /var/log/user-data.log
 exec > >(tee /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
-set -euxo pipefail
+# No "set -x": it writes passwords and tokens into the log. Do not turn it on.
+set -euo pipefail
+trap 'echo "user-data: failed at line $LINENO"' ERR
 
 # ---------------------------------------------------------------------------
 # Step 1 — Wait for cloud-init's apt-get lock, then update
@@ -195,13 +199,13 @@ PHPCONFIG
   # Run upgrade.php to handle any version drift between codebase and DB schema.
   # --non-interactive accepts all upgrade prompts; safe because the codebase
   # version is pinned by Step 6 (Moodle 4.3 LTS).
-  sudo -u www-data /usr/bin/php /var/www/moodle/admin/cli/upgrade.php --non-interactive
+  runuser -u www-data -- /usr/bin/php /var/www/moodle/admin/cli/upgrade.php --non-interactive
 
 else
   # ----- Fresh-install path: no marker, install.php creates schema and config.php. -----
   echo "user-data: fresh-install path - marker not found, running install.php"
 
-  sudo -u www-data /usr/bin/php /var/www/moodle/admin/cli/install.php \
+  runuser -u www-data -- /usr/bin/php /var/www/moodle/admin/cli/install.php \
     --non-interactive \
     --agree-license \
     --wwwroot="https://${domain_name}" \
@@ -238,7 +242,7 @@ PHPEOF
   # Mark this RDS database as "Moodle-installed" on EFS so future rebuilds
   # take the upgrade-only path above. Marker file lives on EFS, not EBS,
   # so it survives EC2 replacement.
-  sudo -u www-data touch /var/moodledata/.moodle-installed
+  runuser -u www-data -- touch /var/moodledata/.moodle-installed
 fi
 
 # ---------------------------------------------------------------------------
@@ -251,7 +255,7 @@ fi
 # Site administration -> Registration. Idempotent: setting an already-0
 # value is a no-op.
 # ---------------------------------------------------------------------------
-sudo -u www-data /usr/bin/php /var/www/moodle/admin/cli/cfg.php \
+runuser -u www-data -- /usr/bin/php /var/www/moodle/admin/cli/cfg.php \
   --name=registrationpending \
   --set=0
   
