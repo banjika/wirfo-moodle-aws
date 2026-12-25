@@ -261,6 +261,18 @@ runuser -u www-data -- /usr/bin/php /var/www/moodle/admin/cli/cfg.php \
   
 
 # ---------------------------------------------------------------------------
+# Step 9 - Settings and scheduled tasks that were added by hand on the server
+# ---------------------------------------------------------------------------
+# Must sit above the require_once line, or Moodle reads them too late.
+sed -i '/lib\/setup\.php/i $CFG->embedallowediframes = true;\n$CFG->frameembeddedallowed = true;' /var/www/moodle/config.php
+
+# Moodle needs its cron job every minute.
+cat > /etc/cron.d/moodle <<'CRONEOF'
+* * * * * www-data /usr/bin/php /var/www/moodle/admin/cli/cron.php >/dev/null 2>&1
+CRONEOF
+chmod 644 /etc/cron.d/moodle
+
+# ---------------------------------------------------------------------------
 # Step 10 — Configure CloudWatch Agent
 # Placeholder config; T-022 will load the full config from SSM Parameter Store
 # per requirements §8.3 / design.md §2.8.
