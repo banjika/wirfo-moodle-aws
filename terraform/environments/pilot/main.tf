@@ -17,6 +17,7 @@ module "security" {
   project_name = var.project_name
   environment  = var.environment
   vpc_id       = module.network.vpc_id
+  domain_name  = var.domain_name
 }
 
 module "data" {

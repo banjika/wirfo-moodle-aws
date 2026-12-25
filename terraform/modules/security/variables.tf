@@ -8,6 +8,11 @@ variable "environment" {
   description = "Logical environment name; Environment tag value."
 }
 
+variable "domain_name" {
+  type        = string
+  description = "Site domain. The server may write its DNS certificate-check record."
+}
+
 variable "vpc_id" {
   type        = string
   description = "VPC in which to create the security groups. Passed from module.network.vpc_id."
