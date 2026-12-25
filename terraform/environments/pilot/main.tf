@@ -86,6 +86,7 @@ module "compute" {
 
   # From module.security
   web_sg_id                 = module.security.web_sg_id
+  web_https_sg_id           = module.security.web_https_sg_id
   ec2_instance_profile_name = module.security.ec2_instance_profile_name
   db_secret_arn             = module.security.db_secret_arn
   admin_secret_arn          = module.security.admin_secret_arn
