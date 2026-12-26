@@ -51,7 +51,7 @@ resource "aws_cloudfront_cache_policy" "static_with_query" {
 # Phase 1: no origin failover (single EC2 instance; Phase 3 introduces ALB and HA per design.md §10.1).
 # Phase 1: geo restriction = none (Phase 2 BNR REG 89/2025 may add pricing variation, not geo-blocking).
 # Phase 1: no response headers policy (Phase 2 may add HSTS/CSP hardening for production).
-# origin_protocol_policy = "http-only": EC2 origin has no TLS cert; viewer HTTPS enforced by redirect-to-https.
+# origin_protocol_policy = "https-only": the server holds a Let's Encrypt certificate for the site domain.
 # default_root_object = "": Moodle handles URL routing - empty lets /login/index.php, /course/view.php, etc. work.
 #checkov:skip=CKV_AWS_68: Phase 2 deferral - WAF managed rule sets attach to CloudFront in Phase 2 alongside payment gateway integration per design.md §10.1.
 #checkov:skip=CKV_AWS_86: Phase 1 cost stance per design.md §2.7 - logging omitted to keep cost down. Phase 2 may add S3 logging when WAF analytics need it.
@@ -80,12 +80,11 @@ resource "aws_cloudfront_distribution" "moodle" {
     custom_origin_config {
       http_port  = 80
       https_port = 443
-      # origin_protocol_policy = "https-only": Phase 1 EC2 origin has no TLS cert.
-      # Viewer-facing HTTPS is enforced by viewer_protocol_policy = "redirect-to-https".
-      # Phase 2 may add ACM Private CA + cert on the origin to switch to "https-only".
-      origin_protocol_policy = "http-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-      # Required attribute even when origin_protocol_policy = "http-only".
+      # CloudFront accepts the server's certificate because it matches the
+      # forwarded Host header. certbot on the server gets and renews it through
+      # a DNS record (see the boot script).
+      origin_protocol_policy   = "https-only"
+      origin_ssl_protocols     = ["TLSv1.2"]
       origin_keepalive_timeout = 5
       origin_read_timeout      = 30
     }
