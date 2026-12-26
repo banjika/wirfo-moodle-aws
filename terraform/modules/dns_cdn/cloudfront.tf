@@ -83,8 +83,8 @@ resource "aws_cloudfront_distribution" "moodle" {
       # CloudFront accepts the server's certificate because it matches the
       # forwarded Host header. certbot on the server gets and renews it through
       # a DNS record (see the boot script).
-      origin_protocol_policy = "https-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
+      origin_protocol_policy   = "https-only"
+      origin_ssl_protocols     = ["TLSv1.2"]
       origin_keepalive_timeout = 5
       origin_read_timeout      = 30
     }
